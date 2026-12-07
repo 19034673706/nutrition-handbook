@@ -1,0 +1,2880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>轻食营养手册 · 主食对比站</title>
+<meta name="description" content="轻食营养手册——12 种常见主食的热量、升糖指数与饱腹感横向对比，吃得更清楚。" />
+<meta name="theme-color" content="#FFFBF4" />
+<!-- 内联 SVG 图标，不额外占文件，部署到 GitHub Pages 也不会有 404 -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23E8823C'/><circle cx='16' cy='16' r='5' fill='%23EDF4E6'/></svg>" />
+
+<!-- 卡通标题字体（站酷快乐体）。用 media=print 技巧做非阻塞加载：
+     取不到（比如网络不通）就自动退回系统的幼圆，页面照常渲染，不会卡住首屏 -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap"
+      media="print" onload="this.media='all'" />
+
+<!-- 首屏前就定好主题，避免深色模式用户看到白屏闪一下 -->
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('lfg-theme');
+      var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
+    } catch (e) { /* 隐私模式下 localStorage 可能不可用，忽略即可 */ }
+    document.documentElement.classList.add('js');
+  })();
+</script>
+
+<style>
+  /* ============================================================
+     1. 设计变量
+     ------------------------------------------------------------
+     浅色写在 :root，深色只覆盖同名变量。
+     想换配色，两个块里对应的值一起改就行。
+     ============================================================ */
+  :root {
+    color-scheme: light;
+
+    /* 底色：整体压暗一档，不用纯白，久看不刺眼 */
+    --cream:        #FDF8F2;   /* 奶白背景 */
+    --cream-deep:   #F9F1E7;   /* 略深一层的奶白：进度条槽、标签底 */
+    --surface:      #FFFDFA;   /* 卡片底（不是纯白） */
+    --surface-2:    #FFF9F2;
+    --plate:        #FBF1E5;   /* 卡片里“盘子”的底色 */
+    --card-a:       #FFFDFA;   /* 卡片渐变：上浅 */
+    --card-b:       #FFF6EC;   /* 下暖，像纸的过渡 */
+
+    /* 主色：暖橙（降一点饱和度，偏陶土色） */
+    --orange:       #E28B5C;
+    --orange-dark:  #C26A32;
+    --orange-soft:  #FAEADE;
+    --orange-line:  #F0D9C6;
+
+    /* 辅助：浅绿（灰调鼠尾草绿） */
+    --green:        #96B78E;
+    --green-deep:   #6B9164;
+    --green-soft:   #EDF3E8;
+
+    /* 高 GI 的警示色（暖红，不刺眼） */
+    --red:          #D3745E;
+    --red-soft:     #FBE8E2;
+
+    /* 文字 */
+    --ink:          #43382E;
+    --ink-soft:     #7B6E60;
+    --ink-light:    #9E9182;
+    --line:         #F1E6D9;
+    --track:        #F5EBDD;   /* 进度条槽 */
+    --dot:          #E7DACA;   /* 未点亮的饱腹感圆点 */
+
+    /* 组件 */
+    --tips-bg:      #EDF4E6;
+    --tips-border:  #E1EBD7;
+    --tip-bg:       rgba(255, 255, 255, .82);
+    --tip-bg-hover: #FFFFFF;
+    --header-bg:    rgba(255, 251, 244, .80);
+
+    --shadow-sm:    0 2px 10px rgba(168, 138, 104, .07);
+    --shadow-md:    0 18px 40px rgba(168, 138, 104, .13);
+
+    /* 弹窗 */
+    --mask:         rgba(46, 30, 16, .58);
+    --modal-shadow: 0 34px 80px rgba(84, 54, 28, .28);
+    --modal-tint:   232, 130, 60;   /* 由 JS 按当前主食改写 */
+
+    /* 背景上的两团柔光 */
+    --glow-1:       rgba(232, 130, 60, .13);
+    --glow-2:       rgba(140, 177, 131, .13);
+
+    /* 背景照片上盖的一层纱：压淡、提亮，保证正文可读 */
+    --scrim:        rgba(255, 251, 244, .62);
+    --hero-veil:    rgba(255, 251, 244, .92);
+
+    /* 尺寸 */
+    --radius-lg:    22px;
+    --radius-md:    16px;
+    --radius-sm:    10px;
+    --maxw:         1080px;
+    --gap:          22px;
+
+    /* 字体：标题走宋/楷这类衬线，正文走系统黑体 */
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+            "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+    --font-serif: KaiTi, STKaiti, "Kaiti SC", "Songti SC", "Noto Serif SC",
+                  "Source Han Serif SC", "STSong", SimSun, serif;
+    /* 卡通字体：优先站酷快乐体（网页字体），加载不到就用 Windows 的幼圆、华文琥珀。
+       幼圆笔画圆头、重心低，是系统里最接近“卡通”的一款。 */
+    --font-cartoon: "ZCOOL KuaiLe", YouYuan, "YouYuan", "幼圆", "STHupo",
+                    "华文琥珀", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+
+    --cream:        #1A1512;
+    --cream-deep:   #241E19;
+    --surface:      #241E19;
+    --surface-2:    #201A16;
+    --plate:        #2C241D;
+    --card-a:       #26201B;
+    --card-b:       #221C17;
+
+    --orange:       #E9A070;
+    --orange-dark:  #F7BB8C;
+    --orange-soft:  #3A2A1C;
+    --orange-line:  #4C3826;
+
+    --green:        #9CBE93;
+    --green-deep:   #BBD6B1;
+    --green-soft:   #22301E;
+
+    --red:          #E4937D;
+    --red-soft:     #3A231D;
+
+    --ink:          #F2EAE0;
+    --ink-soft:     #C3B4A2;
+    --ink-light:    #96856F;
+    --line:         #342B23;
+    --track:        #3B3229;
+    --dot:          #4A3D32;
+
+    --tips-bg:      #1F291C;
+    --tips-border:  #2C3A28;
+    --tip-bg:       rgba(255, 255, 255, .05);
+    --tip-bg-hover: rgba(255, 255, 255, .09);
+    --header-bg:    rgba(23, 19, 16, .80);
+
+    --shadow-sm:    0 2px 10px rgba(0, 0, 0, .35);
+    --shadow-md:    0 18px 44px rgba(0, 0, 0, .52);
+
+    --mask:         rgba(0, 0, 0, .66);
+    --modal-shadow: 0 34px 80px rgba(0, 0, 0, .62);
+
+    --glow-1:       rgba(242, 150, 74, .17);
+    --glow-2:       rgba(156, 193, 146, .11);
+
+    --scrim:        rgba(20, 16, 13, .78);
+    --hero-veil:    rgba(20, 16, 13, .88);
+  }
+
+  /* 注册两个颜色变量，浏览器才会在主题切换时对它们做插值，
+     否则卡片的渐变底会“硬切”一下 */
+  @property --card-a { syntax: "<color>"; inherits: true; initial-value: #FFFDFA; }
+  @property --card-b { syntax: "<color>"; inherits: true; initial-value: #FFF6EC; }
+
+  /* ============================================================
+     2. 基础
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background-color: var(--cream);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(900px 400px at 82% -6%, var(--glow-1), transparent 70%),
+      radial-gradient(760px 360px at 2% 6%, var(--glow-2), transparent 70%);
+    background-repeat: no-repeat;
+    transition: background-color .45s ease, color .35s ease;
+  }
+
+  img, svg { max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3, p { margin: 0; }
+
+  .wrap {
+    width: 100%;
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* ============================================================
+     2.5 背景照片层
+     ------------------------------------------------------------
+     三张食物平铺照叠在一起，靠 opacity 淡入淡出轮播；
+     每张自己也带一个很慢的缩放位移（Ken Burns），看起来像在滚动。
+     上面再盖一层 --scrim 纱 + 模糊，正文才读得清。
+     ============================================================ */
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .bg__scene {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 1.8s ease;
+    will-change: opacity, transform;
+  }
+  .bg__scene.is-active { opacity: 1; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* 三张都在缓慢平移缩放，只是大部分时间不可见；
+       这样切换时不会出现“缩回去”的跳动 */
+    .bg__scene {
+      animation: bgPan 30s ease-in-out infinite alternate;
+    }
+    .bg__scene:nth-child(2) { animation-delay: -10s; }
+    .bg__scene:nth-child(3) { animation-delay: -20s; }
+
+    @keyframes bgPan {
+      from { transform: scale(1.05) translate3d(0, 0, 0); }
+      to   { transform: scale(1.16) translate3d(-2.2%, -1.8%, 0); }
+    }
+  }
+
+  .bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(9px) saturate(120%);
+    backdrop-filter: blur(9px) saturate(120%);
+    transition: background-color .45s ease;
+  }
+
+  /* ============================================================
+     3. 顶部导航 + 主题开关
+     ============================================================ */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--header-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    transition: background-color .45s ease, border-color .45s ease;
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 66px;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    flex: none;
+  }
+
+  .brand__dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--orange) 0%, var(--orange-dark) 100%);
+    box-shadow: 0 4px 12px rgba(232, 130, 60, .38);
+    position: relative;
+    flex: none;
+  }
+  .brand__dot::after {
+    content: "";
+    position: absolute;
+    top: 7px; left: 7px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green-soft);
+    opacity: .95;
+  }
+
+  .brand__name { font-size: 16px; }
+  .brand__name em {
+    font-style: normal;
+    color: var(--ink-soft);
+    font-weight: 500;
+    font-size: 13px;
+    margin-left: 8px;
+  }
+
+  .nav__right {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+  }
+
+  .nav__links {
+    display: flex;
+    gap: 26px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .nav__links a {
+    position: relative;
+    padding: 4px 0;
+    transition: color .2s ease;
+  }
+  .nav__links a::after {
+    content: "";
+    position: absolute;
+    left: 0; bottom: 0;
+    width: 0; height: 2px;
+    border-radius: 2px;
+    background: var(--orange);
+    transition: width .25s ease;
+  }
+  .nav__links a:hover { color: var(--orange-dark); }
+  .nav__links a:hover::after { width: 100%; }
+
+  /* --- 明暗切换开关：一个带滑块的小胶囊 --- */
+  .theme-toggle {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    flex: none;
+    border-radius: 999px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .theme-toggle__track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 62px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--orange-soft);
+    border: 1px solid var(--orange-line);
+    transition: background-color .4s ease, border-color .4s ease,
+                transform .25s ease;
+  }
+  /* 按下去有一点回弹，点起来更有手感 */
+  .theme-toggle:active .theme-toggle__track { transform: scale(.95); }
+
+  .theme-toggle__knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(140deg, #FFF6EA, #F2C79E);
+    box-shadow: 0 3px 8px rgba(150, 100, 50, .28);
+    transition: transform .42s cubic-bezier(.34, 1.3, .5, 1), background .4s ease;
+  }
+  [data-theme="dark"] .theme-toggle__knob {
+    transform: translateX(30px);
+    background: linear-gradient(140deg, #4A3B2C, #2C231B);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .5);
+  }
+
+  .theme-toggle__icon {
+    width: 14px;
+    height: 14px;
+    stroke: var(--orange-dark);
+    stroke-width: 1.8;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    position: relative;
+    z-index: 1;
+    transition: opacity .3s ease, stroke .3s ease;
+  }
+  .theme-toggle__icon--moon { stroke: var(--ink-soft); opacity: .55; }
+  [data-theme="dark"] .theme-toggle__icon--sun { opacity: .45; }
+  [data-theme="dark"] .theme-toggle__icon--moon { opacity: 1; stroke: var(--orange-dark); }
+
+  .theme-toggle:hover .theme-toggle__track { border-color: var(--orange); }
+
+  /* ============================================================
+     4. 首屏
+     ============================================================ */
+  /* 注意：只写上下内边距，左右留给 .wrap，否则会覆盖掉 20px 的横向留白 */
+  .hero {
+    position: relative;
+    padding-top: 76px;
+    padding-bottom: 58px;
+    text-align: center;
+  }
+
+  /* 漂浮的食物点缀 */
+  .hero__deco {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .food {
+    position: absolute;
+    font-size: 34px;
+    line-height: 1;
+    opacity: .9;
+    filter: drop-shadow(0 10px 16px rgba(140, 100, 60, .18));
+    animation: floaty 8s ease-in-out infinite;
+  }
+  [data-theme="dark"] .food { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .55)); }
+
+  .food--1 { top: 14%;  left: 4%;   font-size: 42px; animation-delay: -.4s;  }
+  .food--2 { top: 60%;  left: 11%;  font-size: 28px; animation-delay: -2.2s; }
+  .food--3 { top: 24%;  right: 6%;  font-size: 38px; animation-delay: -1.3s; }
+  .food--4 { top: 68%;  right: 12%; font-size: 30px; animation-delay: -3.1s; }
+  .food--5 { top: 44%;  left: 20%;  font-size: 22px; animation-delay: -4.4s; opacity: .7; }
+  .food--6 { top: 40%;  right: 21%; font-size: 24px; animation-delay: -5.6s; opacity: .7; }
+
+  @keyframes floaty {
+    0%, 100% { transform: translateY(0)      rotate(-4deg); }
+    50%      { transform: translateY(-16px)  rotate(5deg);  }
+  }
+
+  /* 背景两团会缓慢变形的柔光块 */
+  .blob {
+    position: absolute;
+    border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
+    filter: blur(10px);
+    pointer-events: none;
+    animation: morph 18s ease-in-out infinite;
+  }
+  .blob--a {
+    width: 240px; height: 240px;
+    top: -60px; left: -70px;
+    background: radial-gradient(circle at 35% 35%, var(--glow-1), transparent 72%);
+  }
+  .blob--b {
+    width: 280px; height: 280px;
+    top: 40px; right: -90px;
+    background: radial-gradient(circle at 60% 40%, var(--glow-2), transparent 72%);
+    animation-delay: -6s;
+  }
+  @keyframes morph {
+    0%, 100% { border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%; transform: rotate(0deg)   scale(1); }
+    50%      { border-radius: 58% 42% 46% 54% / 44% 58% 42% 56%; transform: rotate(14deg) scale(1.07); }
+  }
+
+  .hero__inner { position: relative; z-index: 1; }
+
+  /* 文字压着照片时，在它背后垫一层奶油色柔光：
+     中间和下方淡掉、文字清楚，四周与上下的照片纹理保留。
+     左右各溢出 50%，让柔光铺满整屏宽度而不是卡在内容框里。 */
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: -18% -50% 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(56% 58% at 50% 42%, var(--hero-veil), transparent 74%),
+      linear-gradient(180deg, var(--hero-veil) 0%, var(--hero-veil) 58%, transparent 100%);
+  }
+
+  .hero__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 15px;
+    border-radius: 999px;
+    background: var(--orange-soft);
+    color: var(--orange-dark);
+    font-size: 12px;
+    letter-spacing: .16em;
+    font-weight: 600;
+    margin-bottom: 24px;
+    border: 1px solid var(--orange-line);
+  }
+  .hero__tag i {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green-deep);
+    display: block;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1);   opacity: 1;   }
+    50%      { transform: scale(1.5); opacity: .45; }
+  }
+
+  /* 标题：卡通字体 + 逐字弹跳 + 手绘下划线 */
+  .hero h1 {
+    font-family: var(--font-cartoon);
+    font-weight: 400;
+    font-size: clamp(38px, 7vw, 64px);
+    line-height: 1.46;
+    letter-spacing: .02em;
+    color: var(--ink);
+  }
+  .hero h1 .line {
+    display: block;
+  }
+  .hero h1 .line:nth-child(2) { letter-spacing: .03em; }
+
+  /* 每个字单独一个 span，才好做错峰弹跳 + 悬停波浪 */
+  .ch {
+    display: inline-block;
+    font-style: normal;
+    transition: transform .4s cubic-bezier(.3, 1.5, .5, 1);
+    transition-delay: calc(var(--n, 0) * 20ms);
+  }
+  .hero h1:hover .ch { transform: translateY(-8px) rotate(-5deg); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ch {
+      animation: chPop .8s cubic-bezier(.22, 1.3, .42, 1) backwards;
+      animation-delay: calc(var(--n, 0) * 58ms + 140ms);
+    }
+    @keyframes chPop {
+      0%   { transform: translateY(22px) rotate(-10deg) scale(.8); }
+      60%  { transform: translateY(-7px) rotate(3deg)  scale(1.05); }
+      100% { transform: none; }
+    }
+  }
+
+  .mark {
+    position: relative;
+    color: var(--orange);
+    display: inline-block;
+    padding: 0 .04em;
+  }
+  .mark__line {
+    position: absolute;
+    left: -2%;
+    bottom: -.12em;
+    width: 104%;
+    height: .26em;
+    overflow: visible;
+  }
+  .mark__line path {
+    fill: none;
+    stroke: var(--green);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 320;
+    stroke-dashoffset: 320;
+    animation: draw 1.4s .55s cubic-bezier(.6, .05, .3, 1) forwards;
+  }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  .hero__sub {
+    margin-top: 16px;
+    font-size: 13.5px;
+    color: var(--ink-light);
+    letter-spacing: .22em;
+  }
+
+  .hero__intro {
+    max-width: 640px;
+    margin: 26px auto 0;
+    color: var(--ink-soft);
+    font-size: 16px;
+    line-height: 1.95;
+    text-wrap: balance;
+  }
+
+  .hero__facts {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px 44px;
+    margin: 40px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hero__facts li { text-align: center; min-width: 84px; }
+  .hero__facts b {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 30px;
+    line-height: 1.2;
+    color: var(--orange-dark);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero__facts small {
+    font-size: 12px;
+    color: var(--ink-light);
+    letter-spacing: .1em;
+  }
+
+  /* ============================================================
+     5. 区块通用
+     ============================================================ */
+  .section {
+    padding-top: 18px;
+    padding-bottom: 58px;
+    scroll-margin-top: 84px;
+  }
+
+  .section__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .section__title {
+    font-family: var(--font-serif);
+    font-size: 29px;
+    font-weight: 400;
+    letter-spacing: .06em;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section__title::before {
+    content: "";
+    width: 5px;
+    height: 24px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, var(--orange) 0%, var(--green) 100%);
+    display: block;
+    flex: none;
+  }
+
+  .section__desc {
+    font-size: 13px;
+    color: var(--ink-light);
+    max-width: 420px;
+    text-align: right;
+    text-wrap: balance;
+  }
+
+  /* ============================================================
+     6. 排序工具条
+     ============================================================ */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+
+  .toolbar__count {
+    font-size: 13px;
+    color: var(--ink-light);
+    letter-spacing: .04em;
+  }
+  .toolbar__count b { color: var(--orange-dark); font-size: 15px; }
+
+  .chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .25s ease, color .25s ease,
+                border-color .25s ease, transform .18s ease;
+  }
+  .chip:hover {
+    border-color: var(--orange-line);
+    color: var(--orange-dark);
+    transform: translateY(-1px);
+  }
+  .chip.is-active {
+    background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+    border-color: transparent;
+    color: #FFF9F2;
+    box-shadow: 0 6px 16px rgba(200, 120, 70, .2);
+  }
+  /* 深色下亮橙底 + 白字会晃眼，换成浅橘底 + 亮字 */
+  [data-theme="dark"] .chip.is-active {
+    background: var(--orange-soft);
+    border-color: var(--orange-line);
+    color: var(--orange-dark);
+    box-shadow: none;
+  }
+  .chip__arrow {
+    font-size: 11px;
+    line-height: 1;
+    opacity: 0;
+    width: 0;
+    transition: opacity .2s ease, width .2s ease;
+  }
+  .chip.is-active .chip__arrow { opacity: 1; width: 10px; }
+
+  /* ============================================================
+     7. 卡片
+     ============================================================ */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(292px, 1fr));
+    gap: var(--gap);
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    /* 淡底色：奶油渐变打底，再叠一层极淡的本味色（--tint 由脚本写到卡片上），
+       这样白米饭偏暖、紫薯偏紫，但都只有一点点，不抢文字 */
+    background-color: var(--card-a);
+    background-image:
+      radial-gradient(118% 88% at 100% 0%,
+        rgba(var(--tint, 226, 139, 92), .075), transparent 62%),
+      linear-gradient(168deg, var(--card-a), var(--card-b));
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 22px 20px 18px;
+    box-shadow: var(--shadow-sm);
+    /* 慢一点、软一点：0.55s 的低弹性曲线，鼠标划过是“浮起来”而不是“弹一下” */
+    transition: transform .55s cubic-bezier(.22, .61, .36, 1),
+                box-shadow .55s cubic-bezier(.22, .61, .36, 1),
+                border-color .45s ease,
+                background-color .45s ease,
+                --card-a .45s ease,
+                --card-b .45s ease;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--orange), var(--green));
+    opacity: .32;
+    transition: opacity .45s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 34px rgba(168, 138, 104, .11);
+    border-color: var(--orange-line);
+  }
+  .card:hover::before { opacity: .62; }
+  [data-theme="dark"] .card:hover {
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .46);
+  }
+
+  /* 深色下照片别太白，盘沿也换成暗色，免得成一块亮斑 */
+  [data-theme="dark"] .card__plate,
+  [data-theme="dark"] .modal__plate {
+    background:
+      radial-gradient(circle at 34% 28%,
+        rgba(var(--tint, 232, 130, 60), .20),
+        rgba(var(--tint, 232, 130, 60), .05) 72%),
+      #2B231D;
+    box-shadow: inset 0 0 0 1px rgba(var(--tint, 232, 130, 60), .16),
+                0 8px 18px rgba(0, 0, 0, .34);
+  }
+  [data-theme="dark"] .card__pic,
+  [data-theme="dark"] .modal__pic {
+    filter: brightness(.9) saturate(.96);
+  }
+
+  .card__badge {
+    position: absolute;
+    top: 16px; right: 16px;
+    font-size: 11px;
+    letter-spacing: .06em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green-deep);
+    font-weight: 700;
+    line-height: 1.6;
+  }
+  .card__badge--warm {
+    background: var(--orange-soft);
+    color: var(--orange-dark);
+  }
+  [data-theme="dark"] .card__badge { color: var(--green); }
+  [data-theme="dark"] .card__badge--warm { color: var(--orange); }
+
+  .card__top {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 16px;
+    padding-right: 62px;   /* 给右上角的标签让位 */
+  }
+
+  /* 食物图片：圆形盘子 + 一张插画，盘子留 3px 边当同色系盘沿 */
+  .card__plate {
+    width: 82px;
+    height: 82px;
+    flex: none;
+    padding: 3px;
+    position: relative;
+    border-radius: 50%;
+    display: block;
+    background:
+      radial-gradient(circle at 34% 28%,
+        rgba(var(--tint, 232, 130, 60), .30),
+        rgba(var(--tint, 232, 130, 60), .08) 72%),
+      var(--plate);
+    box-shadow: inset 0 0 0 1px rgba(var(--tint, 232, 130, 60), .18),
+                0 6px 14px rgba(120, 90, 60, .10);
+    transition: transform .4s cubic-bezier(.34, 1.2, .5, 1);
+  }
+  .card__pic {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--plate);
+    transition: transform .45s cubic-bezier(.34, 1.2, .5, 1);
+  }
+  .card:hover .card__plate { transform: rotate(-6deg) scale(1.05); }
+  .card:hover .card__pic { transform: scale(1.08); }
+
+  /* 照片内圈压一层极淡的暗边，边缘不跟卡片抢亮度 */
+  .card__plate::after,
+  .modal__plate::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(120, 92, 66, .14),
+                inset 0 0 12px rgba(120, 92, 66, .12);
+  }
+  .modal__plate::after { inset: 4px; }
+  [data-theme="dark"] .card__plate::after,
+  [data-theme="dark"] .modal__plate::after {
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .30),
+                inset 0 0 16px rgba(0, 0, 0, .34);
+  }
+
+  .card__head { min-width: 0; }
+  .card__name {
+    font-family: var(--font-serif);
+    font-size: 19.5px;
+    font-weight: 400;
+    letter-spacing: .05em;
+    line-height: 1.35;
+  }
+  .card__alias {
+    font-size: 11.5px;
+    color: var(--ink-light);
+    letter-spacing: .05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card__metrics {
+    list-style: none;
+    margin: 0;
+    padding: 13px 0 0;
+    border-top: 1px dashed var(--line);
+    display: grid;
+    gap: 7px;
+  }
+  .card__metrics li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .card__metrics li b {
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-right: 2px;
+  }
+  .card__metrics li span:last-child { font-variant-numeric: tabular-nums; }
+
+  /* GI 进度条 */
+  .gi {
+    margin-top: 14px;
+    padding-top: 13px;
+    border-top: 1px dashed var(--line);
+  }
+  .gi__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .gi__val {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .gi__val--low  { color: var(--green-deep); }
+  .gi__val--mid  { color: var(--orange-dark); }
+  .gi__val--high { color: var(--red); }
+
+  .gi__track {
+    height: 7px;
+    border-radius: 99px;
+    background: var(--track);
+    overflow: hidden;
+  }
+  .gi__fill {
+    display: block;
+    height: 100%;
+    width: var(--w);
+    border-radius: 99px;
+    transform-origin: left center;
+  }
+  .gi__fill--low  { background: linear-gradient(90deg, #A9C79F, var(--green-deep)); }
+  .gi__fill--mid  { background: linear-gradient(90deg, #F2C08A, var(--orange)); }
+  .gi__fill--high { background: linear-gradient(90deg, #EDA08A, var(--red)); }
+
+  /* 饱腹感小圆点 */
+  .satiety {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  .dots { display: inline-flex; gap: 5px; }
+  .dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--dot);
+    display: block;
+  }
+  .dots i.on {
+    background: var(--orange);
+    box-shadow: 0 0 0 3px rgba(232, 130, 60, .12);
+  }
+
+  /* 优点 / 缺点 */
+  .pc {
+    margin-top: 14px;
+    margin-bottom: 12px;
+    padding-top: 13px;
+    border-top: 1px dashed var(--line);
+    display: grid;
+    gap: 9px;
+  }
+  .pc__row {
+    display: flex;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+  }
+  .pc__tag {
+    flex: none;
+    height: 19px;
+    line-height: 19px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    margin-top: 2px;
+  }
+  .pc__row--good .pc__tag {
+    background: var(--green-soft);
+    color: var(--green-deep);
+  }
+  .pc__row--bad .pc__tag {
+    background: var(--orange-soft);
+    color: var(--orange-dark);
+  }
+  [data-theme="dark"] .pc__row--good .pc__tag { color: var(--green); }
+  [data-theme="dark"] .pc__row--bad .pc__tag  { color: var(--orange); }
+
+  /* 推荐份量：底部一条浅色带，视觉上收口 */
+  .portion {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: auto;
+    padding: 9px 11px;
+    border-radius: 11px;
+    background: var(--cream-deep);
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    transition: background-color .4s ease, border-color .4s ease;
+  }
+  .portion__tag {
+    flex: none;
+    font-weight: 700;
+    color: var(--orange-dark);
+    letter-spacing: .02em;
+  }
+
+  /* ============================================================
+     8. 小贴士
+     ============================================================ */
+  .tips {
+    position: relative;
+    background: var(--tips-bg);
+    border: 1px solid var(--tips-border);
+    border-radius: 28px;
+    padding: 40px clamp(20px, 4vw, 44px);
+    overflow: hidden;
+    transition: background-color .45s ease, border-color .45s ease;
+  }
+  .tips::after {
+    content: "";
+    position: absolute;
+    top: -80px; right: -60px;
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, var(--glow-2), transparent 70%);
+    pointer-events: none;
+  }
+  /* 叶子放在标题右侧的空白处，别压在贴士卡片上 */
+  .tips__leaf {
+    position: absolute;
+    top: 34px;
+    right: 64px;
+    width: 74px;
+    opacity: .42;
+    color: var(--green-deep);
+    pointer-events: none;
+    animation: sway 9s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-3deg); }
+    50%      { transform: rotate(4deg);  }
+  }
+
+  .tips__label {
+    display: inline-block;
+    font-size: 11.5px;
+    letter-spacing: .18em;
+    font-weight: 700;
+    color: var(--green-deep);
+    background: var(--tip-bg-hover);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 15px;
+  }
+
+  .tips h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(22px, 3.2vw, 30px);
+    font-weight: 400;
+    letter-spacing: .06em;
+    margin-bottom: 8px;
+    position: relative;
+  }
+
+  .tips__lead {
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    max-width: 560px;
+    position: relative;
+  }
+
+  /* 减脂小提醒：压在小贴士最前面的一条重点 */
+  .tips__notice {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    width: -moz-fit-content;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 18px;
+    padding: 13px 18px;
+    border-radius: 16px;
+    background: var(--tip-bg-hover);
+    border: 1px solid var(--tips-border);
+    box-shadow: 0 6px 18px rgba(168, 138, 104, .05);
+  }
+  .tips__notice-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    color: var(--orange-dark);
+  }
+  .tips__notice-tag::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 0 0 4px rgba(226, 139, 92, .13);
+  }
+  .tips__notice-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .tips__notice-list li {
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: var(--cream-deep);
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+  }
+
+  .tips__list {
+    list-style: none;
+    margin: 26px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);   /* 四条 ⇒ 2×2，比 3+1 更整齐 */
+    gap: 14px;
+    position: relative;
+  }
+
+  .tip {
+    background: var(--tip-bg);
+    border: 1px solid var(--tips-border);
+    border-radius: var(--radius-md);
+    padding: 17px 17px 15px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    transition: background-color .45s ease,
+                transform .5s cubic-bezier(.22, .61, .36, 1),
+                box-shadow .5s ease;
+  }
+  .tip:hover {
+    background: var(--tip-bg-hover);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(168, 138, 104, .09);
+  }
+
+  .tip__num {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: var(--orange-soft);
+    color: var(--orange-dark);
+    font-size: 12px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    margin-top: 2px;
+  }
+
+  .tip__text {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+  .tip__text strong {
+    display: block;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 400;
+    margin-bottom: 2px;
+    font-family: var(--font-serif);
+    letter-spacing: .05em;
+  }
+
+  /* ============================================================
+     9. 页脚
+     ============================================================ */
+  .site-footer {
+    margin-top: 52px;
+    padding: 28px 0 38px;
+    border-top: 1px solid var(--line);
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--ink-light);
+    line-height: 1.9;
+    transition: border-color .45s ease, color .35s ease;
+  }
+  .site-footer a { color: var(--orange-dark); }
+  .site-footer a:hover { text-decoration: underline; }
+  /* 最底下一行签名：字号再小一档，只作收尾 */
+  .site-footer__mark {
+    margin-top: 8px;
+    font-size: 11.5px;
+    letter-spacing: .14em;
+    color: var(--ink-light);
+    opacity: .9;
+  }
+
+  /* ============================================================
+     10. 入场动画
+     ------------------------------------------------------------
+     用 transition 而不是 animation：元素的“最终状态”是写死的
+     opacity:1，只要类加上去了就一定可见。动画万一没跑（旧浏览器、
+     虚拟机截图、省电模式），也不会出现内容一直透明的情况。
+     ============================================================ */
+  @media (prefers-reduced-motion: no-preference) {
+    html.js .card,
+    html.js .reveal {
+      opacity: 0;
+      translate: 0 16px;
+    }
+
+    /* 延迟只加在 opacity / translate 上，hover 的位移和阴影不受影响 */
+    html.js .card {
+      transition:
+        opacity .55s cubic-bezier(.2, .7, .3, 1) calc(var(--i, 0) * 45ms),
+        translate .55s cubic-bezier(.2, .7, .3, 1) calc(var(--i, 0) * 45ms),
+        transform .55s cubic-bezier(.22, .61, .36, 1),
+        box-shadow .55s cubic-bezier(.22, .61, .36, 1),
+        border-color .45s ease,
+        background-color .45s ease;
+    }
+    html.js .reveal {
+      transition:
+        opacity .7s cubic-bezier(.2, .7, .3, 1) var(--d, 0ms),
+        translate .7s cubic-bezier(.2, .7, .3, 1) var(--d, 0ms);
+    }
+
+    html.js .card.pop,
+    html.js .reveal.is-in {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    /* GI 条：跟着卡片一起“长”出来 */
+    html.js .gi__fill {
+      transform: scaleX(0);
+      transition: transform .85s .35s cubic-bezier(.3, .8, .3, 1);
+    }
+    html.js .card.pop .gi__fill { transform: scaleX(1); }
+  }
+
+  /* ============================================================
+     11. 弹窗（点卡片看完整资料）
+     ------------------------------------------------------------
+     结构：.modal > (.modal__mask + .modal__panel > .modal__scroll)
+     · 显隐用 visibility + opacity/.transform：关掉后既看不到也点不到，
+       但退场动画能完整播完
+     · 关闭按钮放在滚动容器外面，滚到弹窗底部也一直能点
+     ============================================================ */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    visibility: hidden;
+    pointer-events: none;          /* 退场那半秒里不挡住页面 */
+    transition: visibility 0s linear .5s;
+  }
+  .modal.is-open {
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+
+  /* 背景遮罩：先淡进来，把焦点让给弹窗 */
+  .modal__mask {
+    position: absolute;
+    inset: 0;
+    background: var(--mask);
+    -webkit-backdrop-filter: blur(6px) saturate(108%);
+    backdrop-filter: blur(6px) saturate(108%);
+    opacity: 0;
+    transition: opacity .34s ease;
+  }
+  .modal.is-open .modal__mask { opacity: 1; }
+
+  .modal__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(544px, 100%);
+    max-height: min(86vh, 780px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    box-shadow: var(--modal-shadow);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(26px) scale(.965);
+    /* 出场：遮罩先起 60ms，面板淡入稍长一点，走过来更稳 */
+    transition:
+      opacity .32s ease,
+      transform .42s cubic-bezier(.3, 1.12, .45, 1);
+  }
+  .modal.is-open .modal__panel {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity .42s ease .06s,
+      transform .52s cubic-bezier(.3, 1.12, .45, 1) .04s;
+  }
+
+  .modal__scroll {
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding: 0 26px 24px;
+  }
+
+  .modal__close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background-color .25s ease, color .25s ease,
+                border-color .25s ease, transform .3s ease;
+  }
+  .modal__close svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+  }
+  .modal__close:hover {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #FFF9F3;
+    transform: rotate(90deg);
+  }
+
+  /* 顶部：主食头像 + 名称，底色跟着这味主食的色相走 */
+  .modal__hero {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin: 0 -26px;
+    padding: 26px 68px 20px 26px;   /* 右边留给关闭按钮 */
+    background:
+      radial-gradient(118% 128% at 6% 0%,
+        rgba(var(--tint, 232, 130, 60), .30), transparent 62%),
+      var(--surface-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .modal__plate {
+    width: 78px;
+    height: 78px;
+    flex: none;
+    padding: 4px;
+    position: relative;
+    border-radius: 50%;
+    display: block;
+    background:
+      radial-gradient(circle at 34% 28%,
+        rgba(var(--tint, 232, 130, 60), .32),
+        rgba(var(--tint, 232, 130, 60), .08) 72%),
+      var(--plate);
+    box-shadow: inset 0 0 0 1px rgba(var(--tint, 232, 130, 60), .20),
+                0 8px 18px rgba(120, 90, 60, .14);
+  }
+  .modal__pic {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--plate);
+  }
+  .modal__id { min-width: 0; }
+  .modal__title {
+    font-family: var(--font-cartoon);
+    font-size: 27px;
+    font-weight: 400;
+    line-height: 1.28;
+    letter-spacing: .04em;
+    color: var(--ink);
+  }
+  .modal__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 5px;
+  }
+  .modal__alias {
+    font-size: 11.5px;
+    letter-spacing: .07em;
+    color: var(--ink-light);
+  }
+  .modal__badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    line-height: 1.7;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green-deep);
+  }
+  .modal__badge--warm {
+    background: var(--orange-soft);
+    color: var(--orange-dark);
+  }
+
+  /* 四个数据格 */
+  .modal__stats {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+  }
+  .modal__stats li {
+    padding: 11px 6px 12px;
+    text-align: center;
+    border-radius: 15px;
+    background: var(--cream-deep);
+    border: 1px solid var(--line);
+  }
+  .modal__stat-k {
+    display: block;
+    font-size: 10.5px;
+    letter-spacing: .05em;
+    color: var(--ink-light);
+  }
+  .modal__stat-v {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .modal__stat-v b {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-right: 1px;
+  }
+
+  /* GI 区块 */
+  .modal__gi {
+    margin-top: 14px;
+    padding: 14px 15px 15px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface-2);
+  }
+  .modal__gi .gi__head { margin-bottom: 9px; }
+  .modal__gi .gi__track { height: 8px; }
+  .modal__gi-note {
+    margin: 10px 0 0;
+    font-size: 11.8px;
+    line-height: 1.72;
+    color: var(--ink-soft);
+  }
+  /* 弹窗里的进度条：只在打开时“长”出来，关掉就归零，下次还能重播 */
+  .modal .gi__fill {
+    transition: transform .85s .16s cubic-bezier(.3, .8, .3, 1);
+  }
+  html.js .modal .gi__fill { transform: scaleX(0); }
+  html.js .modal.is-open .gi__fill { transform: scaleX(1); }
+
+  /* 优点 / 缺点 */
+  .modal__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin-top: 10px;
+  }
+  .modal__cell {
+    padding: 12px 13px 13px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    line-height: 1.72;
+    color: var(--ink-soft);
+  }
+  .modal__cell--good {
+    background: var(--green-soft);
+    border-color: var(--tips-border);
+  }
+  .modal__cell--bad {
+    background: var(--orange-soft);
+    border-color: var(--orange-line);
+  }
+  .modal__cell-tag {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    margin-bottom: 4px;
+  }
+  .modal__cell--good .modal__cell-tag { color: var(--green-deep); }
+  .modal__cell--bad  .modal__cell-tag { color: var(--orange-dark); }
+  .modal__cell p { margin: 0; }
+  [data-theme="dark"] .modal__cell--good .modal__cell-tag { color: var(--green); }
+  [data-theme="dark"] .modal__cell--bad  .modal__cell-tag { color: var(--orange); }
+
+  /* 份量 / 吃法：两条细信息 */
+  .modal__row {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: var(--cream-deep);
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    line-height: 1.72;
+    color: var(--ink-soft);
+  }
+  .modal__row-tag {
+    flex: none;
+    font-weight: 700;
+    color: var(--orange-dark);
+    letter-spacing: .02em;
+  }
+  .modal__row--tip .modal__row-tag { color: var(--green-deep); }
+  [data-theme="dark"] .modal__row-tag { color: var(--orange); }
+  [data-theme="dark"] .modal__row--tip .modal__row-tag { color: var(--green); }
+
+  .modal__foot {
+    margin: 13px 0 0;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--ink-light);
+  }
+
+  /* 卡片可点：鼠标变手型，键盘聚焦有描边 */
+  .card { cursor: pointer; }
+  .card:focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: 3px;
+  }
+  /* 份量条右侧的小箭头：暗示“还有更多”，悬停时往右挪一下 */
+  .portion__more {
+    flex: none;
+    margin-left: auto;
+    align-self: center;
+    font-size: 17px;
+    line-height: 1;
+    color: var(--orange);
+    transition: transform .25s ease;
+  }
+  .card:hover .portion__more { transform: translateX(3px); }
+
+  /* 弹窗打开时锁住页面滚动 */
+  html.modal-open { overflow: hidden; }
+
+  /* ============================================================
+     12. 响应式
+     ============================================================ */
+  @media (max-width: 720px) {
+    body { font-size: 15.5px; }
+
+    .nav { height: 58px; }
+    .nav__links { display: none; }          /* 手机上收起导航，避免挤成两行 */
+    .brand__name em { display: none; }
+    .nav__right { gap: 12px; }
+
+    .hero {
+      padding-top: 46px;
+      padding-bottom: 34px;
+      text-align: left;
+    }
+    .hero h1 { font-size: clamp(30px, 8.4vw, 40px); line-height: 1.5; letter-spacing: 0; }
+    .hero__sub { letter-spacing: .16em; font-size: 12.5px; }
+    .hero__intro { margin-top: 20px; font-size: 15px; line-height: 1.9; }
+    .hero__facts { justify-content: flex-start; gap: 12px 26px; margin-top: 28px; }
+
+    /* 小屏正文直接压在照片上，纱要更厚一点才好读 */
+    :root { --scrim: rgba(255, 251, 244, .78); }
+    [data-theme="dark"] { --scrim: rgba(20, 16, 13, .82); }
+
+    /* 小屏只留两处点缀，且贴着角落，避免糊住标题 */
+    .food--1 { top: 4px;   left: auto; right: 2%; font-size: 30px; }
+    .food--4 { top: auto;  bottom: 0;  right: 6%; font-size: 22px; opacity: .7; }
+    .food--2, .food--3, .food--5, .food--6 { display: none; }
+    .blob--a { width: 170px; height: 170px; top: -70px; left: -80px; }
+    .blob--b { width: 180px; height: 180px; top: 10px; right: -90px; }
+
+    .section { padding-top: 12px; padding-bottom: 42px; }
+    .section__head { margin-bottom: 18px; }
+    .section__title { font-size: 24px; }
+    .section__desc { text-align: left; font-size: 12.5px; }
+
+    .toolbar { margin-bottom: 18px; }
+    .chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin: 0 -20px;
+      padding-left: 20px;
+      padding-right: 20px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: none; }
+
+    .cards { grid-template-columns: 1fr; gap: 14px; }
+    .card { padding: 20px 18px 16px; }
+
+    .tips { border-radius: 22px; padding: 28px 20px; }
+    .tips__list { grid-template-columns: 1fr; gap: 11px; margin-top: 20px; }
+    .tip { padding: 15px; }
+    .tips__leaf { display: none; }
+
+    .site-footer { margin-top: 38px; }
+
+    /* 手机上的弹窗改成底部抽屉：贴着下沿、宽度拉满，拇指够得着 */
+    .modal {
+      padding: 0;
+      align-items: flex-end;
+    }
+    .modal__panel {
+      width: 100%;
+      max-height: 90vh;
+      border-radius: 26px 26px 0 0;
+      border-bottom: 0;
+      transform: translateY(48px);
+    }
+    .modal__scroll { padding: 0 20px calc(20px + env(safe-area-inset-bottom)); }
+    .modal__hero {
+      margin: 0 -20px;
+      padding: 20px 58px 16px 20px;
+    }
+    .modal__plate { width: 64px; height: 64px; padding: 3px; }
+    .modal__plate::after { inset: 3px; }
+    .modal__title { font-size: 23px; }
+    .modal__stats { grid-template-columns: repeat(2, 1fr); margin-top: 15px; }
+    .modal__grid { grid-template-columns: 1fr; }
+    .modal__close { top: 12px; right: 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<!-- ========== 背景照片层（三张轮播，见页面底部脚本） ========== -->
+<div class="bg" aria-hidden="true">
+  <div class="bg__scene is-active" style="background-image: url('images/bg-1.jpg')"></div>
+  <div class="bg__scene" style="background-image: url('images/bg-2.jpg')"></div>
+  <div class="bg__scene" style="background-image: url('images/bg-3.jpg')"></div>
+</div>
+
+<!-- ========== 顶部导航 ========== -->
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <span class="brand__dot" aria-hidden="true"></span>
+      <span class="brand__name">轻食营养手册 <em>主食对比站</em></span>
+    </a>
+
+    <div class="nav__right">
+      <nav class="nav__links" aria-label="页面导航">
+        <a href="#cards">主食对比</a>
+        <a href="#tips">营养小贴士</a>
+        <a href="#about">关于本站</a>
+      </nav>
+
+      <button class="theme-toggle" id="themeToggle" type="button"
+              aria-label="切换深色 / 浅色模式" aria-pressed="false" title="切换深色 / 浅色模式">
+        <span class="theme-toggle__track">
+          <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2"></circle>
+            <path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"></path>
+          </svg>
+          <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.5 14.4A8.5 8.5 0 1 1 9.6 3.5a6.9 6.9 0 0 0 10.9 10.9z"></path>
+          </svg>
+          <span class="theme-toggle__knob" aria-hidden="true"></span>
+        </span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ========== 首屏 ========== -->
+  <section class="hero wrap">
+    <div class="hero__deco" aria-hidden="true">
+      <span class="blob blob--a"></span>
+      <span class="blob blob--b"></span>
+      <span class="food food--1">🥑</span>
+      <span class="food food--2">🍅</span>
+      <span class="food food--3">🥦</span>
+      <span class="food food--4">🌿</span>
+      <span class="food food--5">🍋</span>
+      <span class="food food--6">🥕</span>
+    </div>
+
+    <div class="hero__inner">
+      <span class="hero__tag reveal"><i aria-hidden="true"></i>LIGHT EATING GUIDE</span>
+
+      <h1 class="reveal" style="--d:70ms">
+        <span class="line"><span class="ch" style="--n:0">把</span><span class="ch" style="--n:1">主</span><span class="ch" style="--n:2">食</span><span class="ch" style="--n:3">吃</span><span class="ch" style="--n:4">明</span><span class="ch" style="--n:5">白</span></span>
+        <span class="line"><span class="ch" style="--n:6">比</span><span class="ch" style="--n:7">少</span><span class="ch" style="--n:8">吃</span><span class="mark"><span class="ch" style="--n:9">更</span><span class="ch" style="--n:10">管</span><span class="ch" style="--n:11">用</span><svg class="mark__line" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 8.4C28 2.6 54 11.4 82 5.6 110 -0.2 136 10.6 164 6.2 180 3.8 190 6.4 197 7.6" vector-effect="non-scaling-stroke"/></svg></span></span>
+      </h1>
+
+      <p class="hero__sub reveal" style="--d:140ms">轻食营养手册 · 主食对比站</p>
+
+      <p class="hero__intro reveal" style="--d:210ms">
+        同样是“一碗饭”，热量、升糖速度和饱腹感可以差出一倍。这里把 12 种常见主食放在同一套指标里对比，
+        帮你在减脂、控糖，或只是想吃得更舒服时，做出一个不用纠结的选择。
+      </p>
+
+      <ul class="hero__facts reveal" style="--d:280ms">
+        <li><b>12</b><small>种常见主食</small></li>
+        <li><b>5</b><small>项对比维度</small></li>
+        <li><b>45–247</b><small>热量区间 kcal</small></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ========== 卡片区 ========== -->
+  <section class="section wrap" id="cards">
+    <div class="section__head reveal">
+      <h2 class="section__title">主食对比</h2>
+      <p class="section__desc">数值按每 100g 可食部（熟重）计，GI 参考常见测定值。点任意卡片可看完整资料，上方按钮切换排序。</p>
+    </div>
+
+    <!-- 排序工具条 -->
+    <div class="toolbar reveal">
+      <p class="toolbar__count">共 <b>12</b> 种主食 · 点一次从小到大，再点一次倒序</p>
+      <div class="chips" role="group" aria-label="按指标排序">
+        <button class="chip is-active" type="button" data-sort="default" aria-pressed="true">
+          默认<span class="chip__arrow"></span>
+        </button>
+        <button class="chip" type="button" data-sort="kcal" aria-pressed="false">
+          热量<span class="chip__arrow"></span>
+        </button>
+        <button class="chip" type="button" data-sort="gi" aria-pressed="false">
+          升糖指数<span class="chip__arrow"></span>
+        </button>
+        <button class="chip" type="button" data-sort="fiber" aria-pressed="false">
+          膳食纤维<span class="chip__arrow"></span>
+        </button>
+        <button class="chip" type="button" data-sort="protein" aria-pressed="false">
+          蛋白质<span class="chip__arrow"></span>
+        </button>
+        <button class="chip" type="button" data-sort="satiety" aria-pressed="false">
+          饱腹感<span class="chip__arrow"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="cards" id="cardGrid">
+
+      <!-- 12 张卡片：改数据只动 data-* 与文字即可，排序会自动读这些属性 -->
+      <article class="card" data-index="0" data-kcal="116" data-gi="83"
+               data-fiber="0.3" data-protein="2.6" data-satiety="2">
+        <span class="card__badge card__badge--warm">高 GI</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:190,135,92">
+            <img class="card__pic" src="images/food-01-rice.jpg" alt="白米饭" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">白米饭</h3>
+            <p class="card__alias">White Rice</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>116</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>0.3</b> g</span></li>
+          <li><span>蛋白质</span><span><b>2.6</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--high">83</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--high" style="--w:83%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">好消化、口感软，运动后补能最快</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">GI 最高，纤维几乎为零，饿得快</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">每餐 100–150g（半碗～一小碗）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="1" data-kcal="112" data-gi="55"
+               data-fiber="1.8" data-protein="2.6" data-satiety="4">
+        <span class="card__badge">低 GI</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:205,168,120">
+            <img class="card__pic" src="images/food-02-brown-rice.jpg" alt="糙米饭" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">糙米饭</h3>
+            <p class="card__alias">Brown Rice</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>112</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>1.8</b> g</span></li>
+          <li><span>蛋白质</span><span><b>2.6</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--mid">55</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--mid" style="--w:55%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">保留麸皮，纤维是白米约 6 倍</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">口感偏硬，煮前要浸泡，难消化些</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">每餐 100–150g（一小碗）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="2" data-kcal="120" data-gi="53"
+               data-fiber="2.8" data-protein="4.4" data-satiety="4">
+        <span class="card__badge">低 GI</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:222,196,120">
+            <img class="card__pic" src="images/food-03-quinoa.jpg" alt="藜麦" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">藜麦</h3>
+            <p class="card__alias">Quinoa</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>120</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>2.8</b> g</span></li>
+          <li><span>蛋白质</span><span><b>4.4</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--low">53</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--low" style="--w:53%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">少见的完全蛋白，含全部必需氨基酸</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">价格偏高，表面皂苷要冲洗干净</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">每餐熟重 120g（生米约 40g）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="3" data-kcal="71" data-gi="55"
+               data-fiber="1.8" data-protein="2.5" data-satiety="5">
+        <span class="card__badge card__badge--warm">高饱腹</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:226,206,170">
+            <img class="card__pic" src="images/food-04-oatmeal.jpg" alt="燕麦粥" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">燕麦粥</h3>
+            <p class="card__alias">Oatmeal</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>71</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>1.8</b> g</span></li>
+          <li><span>蛋白质</span><span><b>2.5</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--mid">55</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--mid" style="--w:55%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">β-葡聚糖有助降胆固醇，最顶饱</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">即食款升糖偏快，单吃蛋白质不足</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">干燕麦 40–50g（约 4 汤勺）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="4" data-kcal="90" data-gi="63"
+               data-fiber="1.6" data-protein="1.6" data-satiety="4">
+        <span class="card__badge card__badge--warm">高饱腹</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:240,150,90">
+            <img class="card__pic" src="images/food-05-sweet-potato.jpg" alt="蒸红薯" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">蒸红薯</h3>
+            <p class="card__alias">Steamed Sweet Potato</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>90</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>1.6</b> g</span></li>
+          <li><span>蛋白质</span><span><b>1.6</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--mid">63</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--mid" style="--w:63%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">纤维和维生素 A 高，甜味满足感强</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">吃多易胀气，蛋白质偏低</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">一次 150–200g（中等一个）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="5" data-kcal="87" data-gi="65"
+               data-fiber="1.5" data-protein="2.0" data-satiety="5">
+        <span class="card__badge card__badge--warm">高饱腹</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:214,196,158">
+            <img class="card__pic" src="images/food-06-potato.jpg" alt="蒸土豆" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">蒸土豆</h3>
+            <p class="card__alias">Steamed Potato</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>87</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>1.5</b> g</span></li>
+          <li><span>蛋白质</span><span><b>2.0</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--mid">65</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--mid" style="--w:65%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">饱腹感指数排第一，钾含量高</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">做成薯泥、薯条后 GI 会飙升</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">一次 150–200g（约一个拳头）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="6" data-kcal="96" data-gi="55"
+               data-fiber="2.9" data-protein="3.4" data-satiety="4">
+        <span class="card__badge">高纤</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:244,204,90">
+            <img class="card__pic" src="images/food-07-corn.jpg" alt="甜玉米" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">甜玉米</h3>
+            <p class="card__alias">Sweet Corn</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>96</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>2.9</b> g</span></li>
+          <li><span>蛋白质</span><span><b>3.4</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--mid">55</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--mid" style="--w:55%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">纤维高，含叶黄素，当菜当饭都行</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">蛋白质不完全，玉米糊制品升糖快</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">一次 1 根（可食部约 150g）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="7" data-kcal="99" data-gi="59"
+               data-fiber="1.5" data-protein="5.0" data-satiety="4">
+        <span class="card__badge">高蛋白</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:198,168,130">
+            <img class="card__pic" src="images/food-08-soba.jpg" alt="荞麦面" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">荞麦面</h3>
+            <p class="card__alias">Soba Noodles</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>99</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>1.5</b> g</span></li>
+          <li><span>蛋白质</span><span><b>5.0</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--mid">59</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--mid" style="--w:59%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">蛋白质较高，含芦丁，GI 中等</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">市售荞麦粉占比低，注意钠含量</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">干面 60–80g（约一小把）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="8" data-kcal="247" data-gi="69"
+               data-fiber="7.0" data-protein="13.0" data-satiety="4">
+        <span class="card__badge">高纤</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:214,160,100">
+            <img class="card__pic" src="images/food-09-wheat-bread.jpg" alt="全麦面包" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">全麦面包</h3>
+            <p class="card__alias">Whole Wheat Bread</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>247</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>7.0</b> g</span></li>
+          <li><span>蛋白质</span><span><b>13.0</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--mid">69</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--mid" style="--w:69%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">纤维最高，方便携带，耐饿</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">热量密度高，市售款常加糖和油</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">每餐 1–2 片（60–80g）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="9" data-kcal="106" data-gi="77"
+               data-fiber="3.0" data-protein="1.4" data-satiety="4">
+        <span class="card__badge card__badge--warm">高纤</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:160,120,180">
+            <img class="card__pic" src="images/food-10-purple-sweet-potato.jpg" alt="紫薯" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">紫薯</h3>
+            <p class="card__alias">Purple Sweet Potato</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>106</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>3.0</b> g</span></li>
+          <li><span>蛋白质</span><span><b>1.4</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--high">77</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--high" style="--w:77%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">花青素抗氧化，纤维高，颜色讨喜</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">蒸后 GI 偏高，甜度高容易吃多</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">一次 100–150g（小个一个）</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="10" data-kcal="46" data-gi="61"
+               data-fiber="0.4" data-protein="1.4" data-satiety="2">
+        <span class="card__badge card__badge--warm">易消化</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:240,214,120">
+            <img class="card__pic" src="images/food-11-millet-porridge.jpg" alt="小米粥" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">小米粥</h3>
+            <p class="card__alias">Millet Porridge</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>46</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>0.4</b> g</span></li>
+          <li><span>蛋白质</span><span><b>1.4</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--mid">61</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--mid" style="--w:61%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">温和好消化，适合肠胃弱的人</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">太稀容易饿，蛋白质少，升糖不低</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">一碗 250–300g，配蛋或豆制品</span>
+        </p>
+      </article>
+
+      <article class="card" data-index="11" data-kcal="124" data-gi="45"
+               data-fiber="3.9" data-protein="5.3" data-satiety="4">
+        <span class="card__badge">低 GI</span>
+
+        <div class="card__top">
+          <div class="card__plate" style="--tint:226,190,130">
+            <img class="card__pic" src="images/food-12-wheat-pasta.jpg" alt="全麦意面" width="560" height="560" loading="lazy" decoding="async" />
+          </div>
+          <div class="card__head">
+            <h3 class="card__name">全麦意面</h3>
+            <p class="card__alias">Whole Wheat Pasta</p>
+          </div>
+        </div>
+
+        <ul class="card__metrics">
+          <li><span>热量</span><span><b>124</b> kcal</span></li>
+          <li><span>膳食纤维</span><span><b>3.9</b> g</span></li>
+          <li><span>蛋白质</span><span><b>5.3</b> g</span></li>
+        </ul>
+
+        <div class="gi">
+          <div class="gi__head">
+            <span>升糖指数 GI</span>
+            <span class="gi__val gi__val--low">45</span>
+          </div>
+          <div class="gi__track">
+            <i class="gi__fill gi__fill--low" style="--w:45%"></i>
+          </div>
+        </div>
+
+        <div class="pc">
+          <p class="pc__row pc__row--good">
+            <span class="pc__tag">优点</span>
+            <span class="pc__text">GI 属于最低一档，耐嚼、饱腹久</span>
+          </p>
+          <p class="pc__row pc__row--bad">
+            <span class="pc__tag">缺点</span>
+            <span class="pc__text">煮过头 GI 升高，酱料是热量陷阱</span>
+          </p>
+        </div>
+
+        <p class="portion">
+          <span class="portion__tag">推荐份量</span>
+          <span class="portion__text">干面 60–80g（煮熟约一碗）</span>
+        </p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ========== 小贴士 ========== -->
+  <section class="section wrap" id="tips">
+    <div class="tips reveal">
+      <span class="tips__label">TIPS</span>
+      <h2>营养小贴士</h2>
+      <p class="tips__lead">四条最容易被忽略、但改起来最省力的主食习惯。</p>
+
+      <div class="tips__notice">
+        <span class="tips__notice-tag">减脂小提醒</span>
+        <ul class="tips__notice-list">
+          <li>主食不能完全不吃</li>
+          <li>控制总量优先</li>
+          <li>蒸是最好做法</li>
+          <li>少加糖油</li>
+        </ul>
+      </div>
+
+      <ul class="tips__list">
+        <li class="tip">
+          <span class="tip__num">01</span>
+          <p class="tip__text">
+            <strong>先吃菜，再吃饭</strong>
+            同样的主食量，先摄入蔬菜和蛋白质，餐后血糖曲线会更平缓。
+          </p>
+        </li>
+        <li class="tip">
+          <span class="tip__num">02</span>
+          <p class="tip__text">
+            <strong>放凉一点再吃</strong>
+            米饭、土豆放凉后会形成抗性淀粉，可消化热量略降，升糖也更慢。
+          </p>
+        </li>
+        <li class="tip">
+          <span class="tip__num">03</span>
+          <p class="tip__text">
+            <strong>别只看热量</strong>
+            热量低的精制主食往往饱腹感差，一碗粥远不如等量杂粮饭顶饱。
+          </p>
+        </li>
+        <li class="tip">
+          <span class="tip__num">04</span>
+          <p class="tip__text">
+            <strong>GI 不是唯一标准</strong>
+            西瓜 GI 偏高但含糖量低，主食要看“实际吃进去多少”，别被单个数字绑住。
+          </p>
+        </li>
+      </ul>
+
+      <svg class="tips__leaf" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <path d="M50 92C50 62 44 38 26 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M50 92C50 66 58 44 78 26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M34 44c-14-2-22-10-24-22 13-1 22 6 24 22z" fill="currentColor" opacity=".35"/>
+        <path d="M64 50c2-13 10-21 22-23 1 12-6 21-22 23z" fill="currentColor" opacity=".28"/>
+        <path d="M44 70c-11-1-18-7-20-17 10-1 18 5 20 17z" fill="currentColor" opacity=".22"/>
+      </svg>
+    </div>
+  </section>
+
+</main>
+
+<!-- ========== 页脚 ========== -->
+<footer class="site-footer" id="about">
+  <div class="wrap">
+    <p>数据整理自公开营养资料，仅供学习参考，不作为医学或膳食建议。</p>
+    <p class="site-footer__mark">课程大作业｜轻食营养手册</p>
+  </div>
+</footer>
+
+<!-- ========== 弹窗：点任意卡片打开，内容由页面底部脚本实时填入 ========== -->
+<div class="modal" id="foodModal" aria-hidden="true">
+  <!-- 遮罩本身就是关闭按钮：点空白处关掉 -->
+  <div class="modal__mask" data-close></div>
+
+  <div class="modal__panel" role="dialog" aria-modal="true"
+       aria-labelledby="fmTitle" aria-describedby="fmFoot" tabindex="-1">
+    <button class="modal__close" type="button" data-close aria-label="关闭弹窗">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6.5 18 17.5M18 6.5 6 17.5" /></svg>
+    </button>
+
+    <div class="modal__scroll">
+      <div class="modal__hero">
+        <div class="modal__plate">
+          <img class="modal__pic" id="fmPic" src="images/food-01-rice.jpg" alt="" width="560" height="560" />
+        </div>
+        <div class="modal__id">
+          <h2 class="modal__title" id="fmTitle">白米饭</h2>
+          <p class="modal__meta">
+            <span class="modal__alias" id="fmAlias">White Rice</span>
+            <span class="modal__badge" id="fmBadge">高 GI</span>
+          </p>
+        </div>
+      </div>
+
+      <ul class="modal__stats">
+        <li>
+          <span class="modal__stat-k">热量</span>
+          <span class="modal__stat-v"><b id="fmKcal">116</b>kcal</span>
+        </li>
+        <li>
+          <span class="modal__stat-k">膳食纤维</span>
+          <span class="modal__stat-v"><b id="fmFiber">0.3</b>g</span>
+        </li>
+        <li>
+          <span class="modal__stat-k">蛋白质</span>
+          <span class="modal__stat-v"><b id="fmProtein">2.6</b>g</span>
+        </li>
+        <li>
+          <span class="modal__stat-k">饱腹感</span>
+          <span class="modal__stat-v"><b id="fmSatiety">2</b>/ 5</span>
+        </li>
+      </ul>
+
+      <div class="modal__gi">
+        <div class="gi__head">
+          <span>升糖指数 GI</span>
+          <span class="gi__val" id="fmGi">83</span>
+        </div>
+        <div class="gi__track">
+          <i class="gi__fill" id="fmBar" style="--w: 83%"></i>
+        </div>
+        <p class="modal__gi-note" id="fmGiNote">高 GI（≥70）：上升较快，控制份量、别单独吃。</p>
+      </div>
+
+      <div class="modal__grid">
+        <div class="modal__cell modal__cell--good">
+          <span class="modal__cell-tag">优点</span>
+          <p id="fmGood">好消化、口感软，运动后补能最快</p>
+        </div>
+        <div class="modal__cell modal__cell--bad">
+          <span class="modal__cell-tag">缺点</span>
+          <p id="fmBad">GI 最高，纤维几乎为零，饿得快</p>
+        </div>
+      </div>
+
+      <div class="modal__row">
+        <span class="modal__row-tag">推荐份量</span>
+        <span id="fmPortion">每餐 100–150g（半碗～一小碗）</span>
+      </div>
+
+      <div class="modal__row modal__row--tip">
+        <span class="modal__row-tag">怎么吃更好</span>
+        <span id="fmTip">先吃菜和蛋白再吃饭，餐后血糖会平缓很多。</span>
+      </div>
+
+      <p class="modal__foot" id="fmFoot">数值为每 100g 可食部（熟重）参考值 · 点空白处或按 Esc 关闭</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    var root = document.documentElement;
+
+    /* ---------- 1. 明暗主题 ---------- */
+    var toggle = document.getElementById('themeToggle');
+    var meta = document.querySelector('meta[name="theme-color"]');
+
+    function paintTheme(t) {
+      root.dataset.theme = t;
+      toggle.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+      if (meta) meta.setAttribute('content', t === 'dark' ? '#171310' : '#FFFBF4');
+    }
+
+    paintTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
+
+    toggle.addEventListener('click', function () {
+      var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      paintTheme(next);
+      try { localStorage.setItem('lfg-theme', next); } catch (e) {}
+    });
+
+    /* 系统主题变了、而用户没手动选过，就跟着变 */
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onSchemeChange = function (e) {
+      var saved = null;
+      try { saved = localStorage.getItem('lfg-theme'); } catch (err) {}
+      if (!saved) paintTheme(e.matches ? 'dark' : 'light');
+    };
+    mq.addEventListener ? mq.addEventListener('change', onSchemeChange)
+                        : mq.addListener(onSchemeChange);
+
+    /* ---------- 1.5 背景照片轮播 ---------- */
+    var scenes = Array.prototype.slice.call(document.querySelectorAll('.bg__scene'));
+    if (scenes.length > 1 &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var sIdx = 0;
+      var bgTimer = null;
+
+      var nextScene = function () {
+        scenes[sIdx].classList.remove('is-active');
+        sIdx = (sIdx + 1) % scenes.length;
+        scenes[sIdx].classList.add('is-active');
+      };
+      var startBg = function () {
+        if (!bgTimer) bgTimer = setInterval(nextScene, 6500);
+      };
+      var stopBg = function () {
+        clearInterval(bgTimer);
+        bgTimer = null;
+      };
+
+      startBg();
+      /* 切到别的标签页就别空转 */
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { stopBg(); } else { startBg(); }
+      });
+    }
+
+    /* ---------- 2. 排序 ---------- */
+    var grid = document.getElementById('cardGrid');
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('.card'));
+    var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+    var sortKey = 'default';
+    var dir = 1;   // 1 = 由低到高，-1 = 由高到低
+
+    cards.forEach(function (c, i) {
+      c.dataset.index = String(i);
+      /* 把圆形图标的色相提到卡片上：卡片淡底色 + 弹窗顶部都跟着它 */
+      var plate = c.querySelector('.card__plate');
+      var tint = plate ? plate.style.getPropertyValue('--tint').trim() : '';
+      if (tint) c.style.setProperty('--tint', tint);
+    });
+
+    function renderOrder() {
+      var list = cards.slice();
+
+      if (sortKey === 'default') {
+        list.sort(function (a, b) { return a.dataset.index - b.dataset.index; });
+      } else {
+        list.sort(function (a, b) {
+          var av = parseFloat(a.dataset[sortKey]);
+          var bv = parseFloat(b.dataset[sortKey]);
+          if (isNaN(av)) av = 0;
+          if (isNaN(bv)) bv = 0;
+          /* 数值相同就按原始顺序，避免同一数值来回跳 */
+          return (av - bv) * dir || (a.dataset.index - b.dataset.index);
+        });
+      }
+
+      var frag = document.createDocumentFragment();
+      list.forEach(function (c, i) {
+        c.style.setProperty('--i', i);
+        c.classList.remove('pop');
+        void c.offsetWidth;          /* 强制重排，让动画能重新播放 */
+        c.classList.add('pop');
+        frag.appendChild(c);
+      });
+      grid.appendChild(frag);
+    }
+
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var key = chip.dataset.sort;
+        if (key === sortKey && key !== 'default') {
+          dir = -dir;                       /* 同一个指标再点一次就倒序 */
+        } else {
+          sortKey = key;
+          dir = 1;
+        }
+
+        chips.forEach(function (c) {
+          var active = c.dataset.sort === sortKey;
+          c.classList.toggle('is-active', active);
+          c.setAttribute('aria-pressed', active ? 'true' : 'false');
+          var arrow = c.querySelector('.chip__arrow');
+          if (arrow) arrow.textContent = active && sortKey !== 'default' ? (dir > 0 ? '↑' : '↓') : '';
+        });
+
+        renderOrder();
+      });
+    });
+
+    /* ---------- 3. 弹窗：点卡片看完整资料 ---------- */
+    (function () {
+      var modal = document.getElementById('foodModal');
+      if (!modal) return;
+
+      var panel = modal.querySelector('.modal__panel');
+      var scroll = modal.querySelector('.modal__scroll');
+      var closeBtn = modal.querySelector('.modal__close');
+      var lastFocus = null;
+
+      /* 只把“卡片上没有、弹窗才需要”的信息放这里，其余全部从卡片上读，
+         同一份数据不写两遍，改卡片就自动同步 */
+      var TIPS = {
+        0:  '先吃菜和蛋白再吃饭；或把白米掺一半糙米，餐后血糖会平缓很多。',
+        1:  '提前泡 2 小时再煮，掺三分之一白米，口感会软一些。',
+        2:  '和白米 1:1 混煮最容易入口；表面皂苷用细网筛冲洗两遍。',
+        3:  '挑原味压片燕麦，配牛奶或无糖豆浆，别选加了糖的即食包。',
+        4:  '带皮蒸、稍微放凉再吃，抗性淀粉更多，升糖更慢。',
+        5:  '整个蒸熟放凉吃，别压成薯泥——泥状的 GI 会明显升高。',
+        6:  '把它当主食算：吃了玉米，米饭就少吃半碗。',
+        7:  '煮到八分熟过一下凉水；配菜比配浓汤更合适。',
+        8:  '配料表第一位是全麦粉才值得买，配鸡蛋和生菜做三明治。',
+        9:  '一次一个小个就好，配无糖酸奶或几颗坚果更耐饿。',
+        10: '别只喝粥：加鸡蛋、豆干或瘦肉，把蛋白质补上。',
+        11: '煮到有嚼劲（al dente），用番茄底酱代替奶油酱。'
+      };
+
+      var GI_NOTE = {
+        low:  '低 GI（≤55）：血糖上升平缓，适合当日常主粮。',
+        mid:  '中 GI（56–69）：上升速度中等，配足蛋白和蔬菜就没问题。',
+        high: '高 GI（≥70）：上升较快，控制份量、别单独吃。'
+      };
+
+      var $ = function (id) { return document.getElementById(id); };
+
+      /* 把一张卡片上的数据搬进弹窗 */
+      function fill(card) {
+        var d = card.dataset;
+        var q = function (sel) { return card.querySelector(sel); };
+        var text = function (sel) {
+          var n = q(sel);
+          return n ? n.textContent.trim() : '';
+        };
+
+        /* 圆盘色：抄卡片的 --tint，弹窗顶部跟着这味主食同色系 */
+        var plate = q('.card__plate');
+        var tint = plate ? plate.style.getPropertyValue('--tint').trim() : '';
+        if (tint) panel.style.setProperty('--tint', tint);
+
+        var pic = q('.card__pic');
+        if (pic) {
+          var fmPic = $('fmPic');
+          fmPic.src = pic.currentSrc || pic.src;
+          fmPic.alt = pic.alt || '';
+        }
+        $('fmTitle').textContent = text('.card__name');
+        $('fmAlias').textContent = text('.card__alias');
+
+        var badge = q('.card__badge');
+        var fmBadge = $('fmBadge');
+        fmBadge.textContent = badge ? badge.textContent.trim() : '';
+        fmBadge.className = 'modal__badge' +
+          (badge && badge.classList.contains('card__badge--warm') ? ' modal__badge--warm' : '');
+
+        $('fmKcal').textContent = d.kcal;
+        $('fmFiber').textContent = d.fiber;
+        $('fmProtein').textContent = d.protein;
+        $('fmSatiety').textContent = d.satiety;
+
+        /* GI 等级：卡片进度条的颜色类名已经区分了低/中/高，直接拿来用 */
+        var giVal = q('.gi__val');
+        var cls = giVal ? giVal.className : '';
+        var level = cls.indexOf('--low') > -1 ? 'low'
+                  : cls.indexOf('--high') > -1 ? 'high' : 'mid';
+
+        var fmGi = $('fmGi');
+        fmGi.textContent = d.gi;
+        fmGi.className = 'gi__val gi__val--' + level;
+
+        var bar = $('fmBar');
+        bar.className = 'gi__fill gi__fill--' + level;
+        bar.style.setProperty('--w', d.gi + '%');
+
+        $('fmGiNote').textContent = GI_NOTE[level];
+        $('fmGood').textContent = text('.pc__row--good .pc__text');
+        $('fmBad').textContent = text('.pc__row--bad .pc__text');
+        $('fmPortion').textContent = text('.portion__text');
+        $('fmTip').textContent = TIPS[d.index] || '';
+      }
+
+      function lockScroll(on) {
+        if (on) {
+          /* 补上滚动条让出的宽度，打开时整页不会往右跳一下 */
+          var gap = window.innerWidth - root.clientWidth;
+          document.body.style.paddingRight = gap > 0 ? gap + 'px' : '';
+          root.classList.add('modal-open');
+        } else {
+          root.classList.remove('modal-open');
+          document.body.style.paddingRight = '';
+        }
+      }
+
+      function openModal(card) {
+        lastFocus = document.activeElement;
+        fill(card);
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        lockScroll(true);
+        scroll.scrollTop = 0;          /* 上一张可能滚到了底部，重置回顶部 */
+        try { closeBtn.focus({ preventScroll: true }); } catch (err) { closeBtn.focus(); }
+      }
+
+      function closeModal() {
+        if (!modal.classList.contains('is-open')) return;
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        lockScroll(false);
+        if (lastFocus && lastFocus.focus) {
+          try { lastFocus.focus({ preventScroll: true }); } catch (err) { lastFocus.focus(); }
+        }
+      }
+
+      /* 卡片本身是 article，顺手补上键盘可达性和“查看详情”提示 */
+      cards.forEach(function (c) {
+        c.setAttribute('tabindex', '0');
+        c.setAttribute('role', 'button');
+        c.setAttribute('aria-haspopup', 'dialog');
+        var name = c.querySelector('.card__name');
+        c.setAttribute('aria-label', '查看' + (name ? name.textContent.trim() : '') + '的完整信息');
+
+        var portion = c.querySelector('.portion');
+        if (portion && !portion.querySelector('.portion__more')) {
+          var more = document.createElement('span');
+          more.className = 'portion__more';
+          more.setAttribute('aria-hidden', 'true');
+          more.textContent = '\u203A';
+          portion.appendChild(more);
+        }
+      });
+
+      grid.addEventListener('click', function (e) {
+        var card = e.target.closest ? e.target.closest('.card') : null;
+        if (card) openModal(card);
+      });
+
+      grid.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+        if (!e.target.classList || !e.target.classList.contains('card')) return;
+        e.preventDefault();
+        openModal(e.target);
+      });
+
+      /* 关闭：点遮罩空白处、点关闭按钮、按 Esc，三条路都通 */
+      modal.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('[data-close]')) closeModal();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' || e.key === 'Esc') { closeModal(); return; }
+        if (e.key !== 'Tab' || !modal.classList.contains('is-open')) return;
+
+        /* 焦点圈在弹窗内，Tab 不会跑到背后的页面上 */
+        var focusables = panel.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])');
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      });
+    })();
+
+    /* ---------- 4. 入场动画 ---------- */
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function showAll() {
+      cards.forEach(function (c) { c.classList.add('pop'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.reveal'), function (el) {
+        el.classList.add('is-in');
+      });
+    }
+
+    if (!reduce && 'IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var el = entry.target;
+          if (el.classList.contains('card')) {
+            el.classList.add('pop');
+          } else {
+            el.classList.add('is-in');
+          }
+          io.unobserve(el);
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+      cards.forEach(function (c, i) {
+        c.style.setProperty('--i', i % 4);   /* 每行错开一点，像波浪推进 */
+        io.observe(c);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.reveal'), function (el) {
+        io.observe(el);
+      });
+
+      /* 兜底一：观察器万一没回调（旧浏览器、打印、极慢加载），1.2 秒后全部显示 */
+      setTimeout(function () {
+        var hidden = document.querySelector('.reveal:not(.is-in), .card:not(.pop)');
+        if (hidden) showAll();
+      }, 1200);
+
+      /* 兜底二：首屏标记类都在、却还是透明的，说明过渡/动画根本没跑，
+         直接把 .js 摘掉，让所有隐藏规则失效——内容一定看得见。 */
+      setTimeout(function () {
+        var first = document.querySelector('.card.pop, .reveal.is-in');
+        if (first && parseFloat(getComputedStyle(first).opacity) < 0.15) {
+          root.classList.remove('js');
+        }
+      }, 2200);
+    } else {
+      showAll();
+    }
+  })();
+</script>
+
+</body>
+</html>
